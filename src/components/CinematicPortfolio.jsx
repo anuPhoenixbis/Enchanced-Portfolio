@@ -267,7 +267,30 @@ export default function CinematicPortfolio({ onExit, still = false, active = fal
               <div className="stone-status"><span /> ACTIVE CHAPTER</div>
             </div>
             <div className="stone-energy-line"><span /></div>
-            <CinematicProjects projects={grouped[stone.id]} accent={stone.accent} />
+            {grouped[stone.id].length > 0 ? (
+              <CinematicProjects projects={grouped[stone.id]} accent={stone.accent} />
+            ) : (
+              /* The Soul chapter has no project, so it closes the story with contact. */
+              <div className="cinematic-projects">
+                <article className="cinematic-project cinematic-contact" style={{ '--project-accent': stone.accent }}>
+                  <div className="project-index">01</div>
+                  <div className="project-main">
+                    <p className="project-label">CONTACT / {PROFILE.name.toUpperCase()}</p>
+                    <h3>Let us talk.</h3>
+                    <p>
+                      The six stones end here. Reach me on GitHub or LinkedIn, send an email,
+                      or take the CV with you.
+                    </p>
+                  </div>
+                  <div className="project-links">
+                    <a href={PROFILE.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+                    <a href={PROFILE.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+                    <a href={`mailto:${PROFILE.email}`}>Email ↗</a>
+                    <a href="/Anubhav-Biswas-CV.pdf" download>CV ↓</a>
+                  </div>
+                </article>
+              </div>
+            )}
           </div>
         </section>
       ))}

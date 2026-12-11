@@ -26,10 +26,8 @@ export default function CinematicProjects({ projects, accent }) {
   if (!projects.length) {
     return (
       <div className="empty-project-state">
-        <strong>Chapter awaiting a build.</strong>
-        <p>
-          Add a project with the matching Stone ID in <code>src/data.jsx</code>.
-        </p>
+        <strong>More work will land here soon.</strong>
+        <p>This chapter is still growing. The finished work lives in the chapters above.</p>
       </div>
     );
   }
