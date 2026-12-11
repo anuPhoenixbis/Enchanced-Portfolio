@@ -47,7 +47,7 @@ function cloneMesh(source, accent) {
   return clone;
 }
 
-function MiniStone({ stone, index, gltf }) {
+function MiniStone({ stone, index, gltf, still = false }) {
   const group = useRef();
   const source = useMemo(
     () => findNamedObject(gltf.scene, stone.modelObjectNames || []),
@@ -69,16 +69,18 @@ function MiniStone({ stone, index, gltf }) {
   useFrame((state) => {
     if (!group.current || !visual) return;
     const t = state.clock.elapsedTime;
-    const angle = baseAngle + t * (Math.PI * 2 / 12);
+    const angle = baseAngle + (still ? 0 : t * (Math.PI * 2 / 12));
     const x = Math.cos(angle) * STONE_ORBIT_RADIUS;
     const y = Math.sin(angle) * STONE_ORBIT_RADIUS * 0.45;
     const z = Math.sin(angle) * 0.15;
 
     group.current.position.set(x, y, z);
-    group.current.rotation.y += 0.018;
-    group.current.rotation.x = Math.sin(t * 0.8 + index) * 0.15;
+    if (!still) {
+      group.current.rotation.y += 0.018;
+      group.current.rotation.x = Math.sin(t * 0.8 + index) * 0.15;
+    }
 
-    const pulse = (Math.sin(t * 3 + index) + 1) / 2;
+    const pulse = still ? 0.5 : (Math.sin(t * 3 + index) + 1) / 2;
     visual.traverse((child) => {
       if (!child.isMesh) return;
       const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -98,12 +100,12 @@ function MiniStone({ stone, index, gltf }) {
   );
 }
 
-function OrbitScene() {
+function OrbitScene({ still = false }) {
   const gltf = useGLTF(MODEL_PATH);
   const rig = useRef();
 
   useFrame((state) => {
-    if (!rig.current) return;
+    if (!rig.current || still) return;
     rig.current.rotation.y = THREE.MathUtils.lerp(rig.current.rotation.y, state.pointer.x * 0.08, 0.03);
     rig.current.rotation.x = THREE.MathUtils.lerp(rig.current.rotation.x, -state.pointer.y * 0.04, 0.03);
   });
@@ -115,7 +117,7 @@ function OrbitScene() {
       <pointLight position={[-2, 1, 2]} intensity={1.0} color="#7c3aed" />
       <group ref={rig}>
         {STONES.map((stone, index) => (
-          <MiniStone key={stone.id} stone={stone} index={index} gltf={gltf} />
+          <MiniStone key={stone.id} stone={stone} index={index} gltf={gltf} still={still} />
         ))}
       </group>
     </>
@@ -127,7 +129,7 @@ function OrbitScene() {
  * continuously around the center hub. Runs with requestAnimationFrame
  * independently of Three.js.
  */
-function useOrbitAnimation(containerRef, itemsSelector, speed, radii) {
+function useOrbitAnimation(containerRef, itemsSelector, speed, radii, still = false) {
   const speedRef = useRef(speed);
   const radiiRef = useRef(radii);
   useEffect(() => { speedRef.current = speed; }, [speed]);
@@ -136,6 +138,20 @@ function useOrbitAnimation(containerRef, itemsSelector, speed, radii) {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    if (still) {
+      // Less motion: lay the labels on their base positions and stop.
+      const items = container.querySelectorAll(itemsSelector);
+      items.forEach((el, i) => {
+        const baseAngle = (i / items.length) * Math.PI * 2;
+        const radius = (radii?.[i]) ?? (160 + (i % 3) * 22);
+        const cx = container.offsetWidth / 2;
+        const cy = container.offsetHeight / 2;
+        const x = cx + Math.cos(baseAngle) * radius;
+        const y = cy + Math.sin(baseAngle) * radius * 0.55;
+        el.style.transform = `translate(${x - cx}px, ${y - cy}px) translate(-50%, -50%)`;
+      });
+      return undefined;
+    }
     let raf;
     const start = performance.now();
 
@@ -163,18 +179,22 @@ function useOrbitAnimation(containerRef, itemsSelector, speed, radii) {
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
     // Only run once — speed and radii live in refs, so no re-run is needed.
-  }, [containerRef, itemsSelector]);
+  }, [containerRef, itemsSelector, radii, still]);
 }
 
-export default function SkillsOrbit({ skills = [] }) {
+export default function SkillsOrbit({ skills = [], still = false }) {
   const containerRef = useRef(null);
 
-  // Stable radii array so useOrbitAnimation doesn't re-run unnecessarily
-  const skillRadii = useMemo(() => skills.map((_, i) => 168 + (i % 3) * 20), [skills]);
+  // Stable radii array so useOrbitAnimation doesn't re-run unnecessarily.
+  // Small screens show a 260px orbit, so the labels need a shorter radius.
+  const skillRadii = useMemo(() => {
+    const narrow = window.innerWidth < 900;
+    return skills.map((_, i) => (narrow ? 96 + (i % 3) * 12 : 168 + (i % 3) * 20));
+  }, [skills]);
 
   const skillSpeed = Math.PI * 2 / 22; // one orbit per 22s
 
-  useOrbitAnimation(containerRef, '.skills-orbit-label', skillSpeed, skillRadii);
+  useOrbitAnimation(containerRef, '.skills-orbit-label', skillSpeed, skillRadii, still);
 
   return (
     <div className="skills-orbit-v2" ref={containerRef} aria-label="Skills orbit">
@@ -186,7 +206,7 @@ export default function SkillsOrbit({ skills = [] }) {
           camera={{ position: [0, 0, 3.2], fov: 45 }}
         >
           <Suspense fallback={null}>
-            <OrbitScene />
+            <OrbitScene still={still} />
           </Suspense>
         </Canvas>
       </div>

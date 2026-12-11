@@ -206,8 +206,20 @@ body{overflow-x:hidden}
 @media(max-width:900px){
   .mode-button{top:12px;right:12px}
   .cinematic-chapter{padding:13vh 6vw}
-  .skills-orbit-v2{display:none}
   .cinematic-title{font-size:17vw}
+  /* Keep the orbit: it leads the intro, with the copy under it. */
+  .cinematic-intro{min-height:135vh;padding-top:calc(12vh + 290px);align-items:flex-start}
+  .skills-orbit-v2{
+    width:260px;height:260px;
+    left:50%;right:auto;top:12vh;bottom:auto;
+    margin-left:-130px;transform:none;
+  }
+  /* Stones read better than crowded labels at this size. */
+  .skills-orbit-labels{display:none}
+  /* The 3D stone carries the chapter; the CSS disc would cover it. */
+  .stone-bg-disc{display:none}
+  /* Room for the stone above each chapter heading. */
+  .stone-chapter{padding-top:38vh}
   .cinematic-project{grid-template-columns:30px 1fr}
   .project-image-wrap{grid-column:2;height:160px}
   .project-main{grid-column:2}
@@ -234,4 +246,4 @@ body{overflow-x:hidden}
 .intro-rule{width:72px;height:1px;background:linear-gradient(90deg,#fff,transparent);margin:34px 0 16px;opacity:.45}.intro-note{color:#555!important;font:9px/1.8 "DM Mono",monospace!important;letter-spacing:.14em}
 .stone-heading-row{display:flex;align-items:flex-end;justify-content:space-between;gap:30px}.stone-status{margin-bottom:18px;color:#666;font:9px "DM Mono",monospace;letter-spacing:.14em;display:flex;align-items:center;gap:8px}.stone-status span{width:6px;height:6px;border-radius:50%;background:var(--stone-accent);box-shadow:0 0 12px var(--stone-accent)}.stone-energy-line{height:1px;background:linear-gradient(90deg,var(--stone-accent),rgba(255,255,255,.06),transparent);margin:25px 0 3px;overflow:hidden}.stone-energy-line span{display:block;width:32%;height:100%;background:var(--stone-accent);box-shadow:0 0 14px var(--stone-accent);animation:energyPulse 2.2s ease-in-out infinite}@keyframes energyPulse{0%,100%{transform:translateX(-110%);opacity:.2}45%{opacity:1}70%{transform:translateX(300%);opacity:.6}}
 
-@media(max-width:900px){.stone-rail{right:13px;width:80px;gap:15px}.stone-rail-label{display:none}.stone-rail-dot{width:7px;height:7px}.stone-heading-row{display:block}.stone-status{margin-top:10px}.cinematic-project{grid-template-columns:30px 1fr}.project-image-wrap{grid-column:2;height:160px}.project-main{grid-column:2}.project-links{grid-column:2;flex-direction:row}}
+@media(max-width:900px){.stone-rail{right:8px;width:44px;gap:6px}.stone-rail-label{display:none}.stone-rail-dot{width:8px;height:8px}.stone-rail-item{padding:14px 12px;gap:0}.stone-rail-line{right:15px;top:20px;bottom:20px}.stone-heading-row{display:block}.stone-status{margin-top:10px}.cinematic-project{grid-template-columns:30px 1fr}.project-image-wrap{grid-column:2;height:160px}.project-main{grid-column:2}.project-links{grid-column:2;flex-direction:row}}

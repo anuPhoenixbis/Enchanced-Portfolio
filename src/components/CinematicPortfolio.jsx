@@ -11,12 +11,14 @@ import SkillsOrbit from './cinematic/SkillsOrbit';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function SceneAtmosphere({ activeStone }) {
+function SceneAtmosphere({ activeStone, still = false }) {
   const ring = useRef();
   useFrame((state) => {
     if (!ring.current) return;
-    ring.current.rotation.z = state.clock.elapsedTime * 0.045;
-    ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.15) * 0.12;
+    if (!still) {
+      ring.current.rotation.z = state.clock.elapsedTime * 0.045;
+      ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.15) * 0.12;
+    }
     ring.current.material.opacity = activeStone ? 0.16 : 0.07;
   });
 
@@ -26,16 +28,16 @@ function SceneAtmosphere({ activeStone }) {
         <torusGeometry args={[2.7, 0.008, 8, 160]} />
         <meshBasicMaterial color={activeStone ? STONES.find((s) => s.id === activeStone)?.accent ?? '#ffffff' : '#ffffff'} transparent opacity={0.07} blending={THREE.AdditiveBlending} />
       </mesh>
-      <Sparkles count={300} scale={[12, 8, 8]} size={1.05} speed={0.16} opacity={0.48} />
+      <Sparkles count={still ? 90 : 300} scale={[12, 8, 8]} size={1.05} speed={still ? 0 : 0.16} opacity={0.48} />
     </>
   );
 }
 
-function StoneScene({ activeStone, progress }) {
+function StoneScene({ activeStone, progress, still = false }) {
   const rig = useRef();
 
   useFrame((state) => {
-    if (!rig.current) return;
+    if (!rig.current || still) return;
     rig.current.rotation.y = THREE.MathUtils.lerp(rig.current.rotation.y, state.pointer.x * 0.11, 0.035);
     rig.current.rotation.x = THREE.MathUtils.lerp(rig.current.rotation.x, -state.pointer.y * 0.06, 0.035);
   });
@@ -56,16 +58,17 @@ function StoneScene({ activeStone, progress }) {
             index={index}
             active={activeStone === stone.id}
             progress={progress}
+            motion={!still}
             modelObjectNames={STONE_MODEL_OBJECTS[stone.id] ?? []}
           />
         ))}
-        <SceneAtmosphere activeStone={activeStone} />
+        <SceneAtmosphere activeStone={activeStone} still={still} />
       </group>
     </>
   );
 }
 
-function StoneRail({ activeStone }) {
+function StoneRail({ activeStone, still = false }) {
   return (
     <aside className="stone-rail" aria-label="Portfolio chapters">
       <span className="stone-rail-line" />
@@ -75,7 +78,10 @@ function StoneRail({ activeStone }) {
           className={`stone-rail-item ${activeStone === stone.id ? 'is-active' : ''}`}
           key={stone.id}
           onClick={() =>
-            document.getElementById(`stone-${stone.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            document.getElementById(`stone-${stone.id}`)?.scrollIntoView({
+              behavior: still ? 'auto' : 'smooth',
+              block: 'center',
+            })
           }
           aria-label={`Jump to the ${stone.name} chapter`}
         >
@@ -89,8 +95,9 @@ function StoneRail({ activeStone }) {
   );
 }
 
-export default function CinematicPortfolio({ onExit }) {
+export default function CinematicPortfolio({ onExit, still = false, active = false }) {
   const root = useRef();
+  const exitButton = useRef(null);
   const [activeStone, setActiveStone] = useState(null);
   const [progress, setProgress] = useState(0);
 
@@ -100,6 +107,9 @@ export default function CinematicPortfolio({ onExit }) {
   );
 
   useEffect(() => {
+    // Less motion: keep every chapter in its final position, no scroll tweens.
+    if (still) return undefined;
+
     const ctx = gsap.context(() => {
       // Intro typography arrives in layers rather than all at once.
       gsap.fromTo('.cinematic-intro .cinematic-copy', { y: 55, opacity: 0 }, { y: 0, opacity: 1, duration: 1.2, ease: 'power3.out' });
@@ -141,7 +151,7 @@ export default function CinematicPortfolio({ onExit }) {
       });
     }, root);
     return () => ctx.revert();
-  }, []);
+  }, [still]);
 
   useEffect(() => {
     /*
@@ -189,19 +199,28 @@ export default function CinematicPortfolio({ onExit }) {
     return () => observer.disconnect();
   }, []);
 
+  // Focus goes to the exit control, so the hidden light page never keeps it.
+  useEffect(() => {
+    if (!active) return undefined;
+    const frame = requestAnimationFrame(() => {
+      exitButton.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+
   return (
     <main ref={root} className="cinematic-site">
       <div className="cinematic-vignette" aria-hidden="true" />
       <div className="cinematic-nebula" aria-hidden="true" />
       <div className="cosmic-grid" aria-hidden="true" />
 
-      <button className="exit-mode" onClick={onExit} aria-label="Exit cinematic mode">× Exit Mode</button>
-      <StoneRail activeStone={activeStone} />
+      <button ref={exitButton} className="exit-mode" onClick={onExit} aria-label="Exit cinematic mode">× Exit Mode</button>
+      <StoneRail activeStone={activeStone} still={still} />
 
       <div className="cinematic-webgl" aria-hidden="true">
         <Canvas dpr={[1, 1.6]} gl={{ antialias: true, alpha: true }}>
           <color attach="background" args={['#020207']} />
-          <StoneScene activeStone={activeStone} progress={progress} />
+          <StoneScene activeStone={activeStone} progress={progress} still={still} />
         </Canvas>
       </div>
 
@@ -215,7 +234,7 @@ export default function CinematicPortfolio({ onExit }) {
         </div>
 
         {/* New SkillsOrbit with 3D stones + text labels */}
-        <SkillsOrbit skills={cinematicSkills} />
+        <SkillsOrbit skills={cinematicSkills} still={still} />
 
         <div className="scroll-hint">SCROLL TO AWAKEN THE STONES ↓</div>
       </section>

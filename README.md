@@ -1,97 +1,57 @@
-🌐 Personal Portfolio Website
+# Portfolio
 
-This repository contains the source code for my personal portfolio website, built to showcase my projects, technical skills, and learning journey as a Computer Science undergraduate focused on backend systems, real-time applications, and applied AI.
+The personal portfolio of Anubhav Biswas. It shows his projects, skills and
+contact details. It has two modes: a light portfolio, and a dark cinematic
+mode built around six Infinity Stones.
 
-The portfolio serves as a central place to explore my work, understand my technical interests, and get in touch for collaboration or opportunities.
+**Live site:** https://anubhav-portfolio-ycud97-preview.freebuff.site
 
-✨ Purpose of the Portfolio
+## Stack
 
-The goal of this portfolio is to:
+- React 19 and Vite 7
+- Tailwind CSS 4, plus custom CSS in `src/index.css` and `src/premium.css`
+- three.js and `@react-three/fiber` for the 3D stones
+- GSAP and `ScrollTrigger` for the scroll animations and the Snap
 
-Present selected projects that reflect my skills across web development and artificial intelligence
+## Run it
 
-Highlight my approach to building clean, scalable, and practical applications
-
-Provide an easy way for recruiters and collaborators to explore my work and contact me
-
-🧩 Website Sections
-
-The portfolio includes the following main sections:
-
-Home / Hero – A brief introduction and overview of my focus areas
-
-About Me – Background, interests, and learning journey
-
-Projects – Selected projects with descriptions and links to repositories
-
-Skills / Technologies – Tools, languages, and frameworks I work with
-
-Contact – Links to GitHub, LinkedIn, and other professional profiles
-
-🛠 Technologies Used
-
-Depending on the version or branch, the portfolio is built using:
-
-Frontend: HTML, CSS / Tailwind CSS, JavaScript (or React if applicable)
-
-Styling: Tailwind CSS for responsive, utility-first design
-
-Deployment: GitHub Pages /  Netlify
-
-Version Control: Git & GitHub
-
-The project is designed to be lightweight, responsive, and easy to maintain.
-
-🚀 Running the Project Locally
-
-If you’d like to run the portfolio locally:
-
-# Clone the repository
-git clone https://github.com/your-username/your-portfolio-repo.git
-
-# Navigate into the project folder
-cd your-portfolio-repo
-
-If using plain HTML/CSS
-
-Simply open index.html in your browser.
-
-If using a framework (e.g. React)
+```bash
 npm install
-npm run dev
+npm run dev      # local site on http://127.0.0.1:5173
+npm run build    # production build into dist/
+npm run preview  # serve the build
+npm run lint
+```
 
-📌 Notes
+## The two modes
 
-This portfolio is actively evolving as I build new projects and deepen my skills.
+**Light mode** is the normal page. `src/components/ImmersiveBackground.jsx`
+paints a soft animated background. The sections live in `src/components/`
+(`Hero`, `Skills`, `About`, `Projects`, `Footer`). Project text and links come
+from `src/data.jsx`.
 
-Project links and descriptions may be updated over time to reflect recent work.
+**Cinematic mode** opens from the "Cinematic Mode" button. Three.js loads only
+here, so the first page stays light. Each of the six chapters shows one stone
+over a project group:
 
-Feedback and suggestions are always welcome.
+- `src/components/CinematicPortfolio.jsx` holds the scenes, chapters and rail.
+- `src/components/cinematic/Stone.jsx` renders one stone from
+  `public/models/infinity-stones.glb`.
+- `src/components/cinematic/SkillsOrbit.jsx` renders the orbiting skill labels.
+- `src/components/SnapTransition.jsx` draws the Snap dust between modes.
 
-📫 Contact
+If the user asks for less motion (`prefers-reduced-motion`), the site skips the
+Snap, keeps the 3D view still, and opens the mode at once.
 
-GitHub: https://github.com/anuPhoenixbis
+## Deploy
 
-LinkedIn: https://www.linkedin.com/in/anubhav-biswas-39aa4928a
+The repository deploys as a static site. Build with `npm run build`, then
+serve `dist/`. `worker/index.js` and `sites-manifest.json` hold the Freebuff
+hosting settings.
 
-Feel free to reach out for collaboration, discussions, or opportunities.
+## Tuning notes
 
-⭐ If you find this portfolio useful or interesting, consider giving the repository a star!
-## Cinematic tuning notes
-
-### Make the Snap more/less dramatic
-
-Edit `src/components/SnapTransition.jsx`:
-
-- Increase `length: 520` for more dust particles.
-- Increase the `duration` of the old DOM animation for a slower dissolve.
-- Increase `x`, `y`, `rotation` ranges for a more violent disintegration.
-- The transition layer intentionally starts transparent so the original page
-  remains visible while it breaks apart.
-
-### Change the Gauntlet's scroll path
-
-Edit the `sceneProgress` movement block in `src/components/cinematic/Gauntlet.jsx`.
-The normalized `sceneProgress` runs from `0` at the top of cinematic mode to
-`1` at the bottom. The current path deliberately moves the Gauntlet left,
-then right, then upward while also layering mouse parallax on top.
+- **Snap:** `COLS`, `ROWS`, `ASH_COUNT` and `DURATION` in
+  `src/components/SnapTransition.jsx`.
+- **Stone size and path:** `MODEL_SCALE` and the position block in
+  `src/components/cinematic/Stone.jsx`.

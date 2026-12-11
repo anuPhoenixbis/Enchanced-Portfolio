@@ -83,9 +83,10 @@ function applyGlow(object, accent, active, pulse) {
  */
 const MODEL_SCALE = 0.0072;
 
-export default function Stone({ stone, index, active, progress = 0 }) {
+export default function Stone({ stone, index, active, progress = 0, motion = true }) {
   const gltf = useGLTF(MODEL_PATH);
   const group = useRef();
+  const lastActive = useRef(null);
   const halo = useRef();
   const source = useMemo(
     () => findNamedObject(gltf.scene, stone.modelObjectNames || []),
@@ -107,6 +108,25 @@ export default function Stone({ stone, index, active, progress = 0 }) {
   useFrame((state) => {
     if (!group.current || !visual) return;
 
+    // Less motion: place the Stone once, and only when the active chapter changes.
+    if (!motion) {
+      if (lastActive.current === active) return;
+      lastActive.current = active;
+      const wide = window.innerWidth >= 900;
+      group.current.position.set(wide ? 2.45 : 0, wide ? 0.15 : 1.5, 0.4);
+      group.current.rotation.set(0, 0, 0);
+      group.current.scale.setScalar(active ? (wide ? 1.15 : 0.9) : 0.001);
+      group.current.visible = active;
+      applyGlow(visual, stone.accent, active, 0.5);
+      if (halo.current) {
+        // On phones the flat halo reads as a grey blob, so drop it there.
+        halo.current.visible = wide;
+        halo.current.scale.setScalar(active ? 1.22 : 0.65);
+        halo.current.material.opacity = active ? 0.15 : 0.018;
+      }
+      return;
+    }
+
     const t = state.clock.elapsedTime;
     const activeIndex = Math.max(0, progress * 6 - 0.001);
     const chapterDrift = (activeIndex % 1) * 0.18;
@@ -116,12 +136,12 @@ export default function Stone({ stone, index, active, progress = 0 }) {
     const narrow = window.innerWidth < 900;
     const target = new THREE.Vector3(
       (narrow ? 0 : 2.45) + Math.sin(t * 0.32) * 0.08,
-      0.15 + Math.sin(t * 0.75 + index) * 0.1,
+      (narrow ? 1.5 : 0.15) + Math.sin(t * 0.75 + index) * 0.1,
       0.4 + chapterDrift
     );
     group.current.position.lerp(target, 0.075);
 
-    const targetScale = active ? 1.15 : 0.001;
+    const targetScale = active ? (narrow ? 0.9 : 1.15) : 0.001;
     const scale = THREE.MathUtils.lerp(group.current.scale.x, targetScale, active ? 0.09 : 0.14);
     group.current.scale.setScalar(scale);
 
@@ -136,6 +156,7 @@ export default function Stone({ stone, index, active, progress = 0 }) {
     applyGlow(visual, stone.accent, active, pulse);
 
     if (halo.current) {
+      halo.current.visible = !narrow;
       halo.current.scale.setScalar(active ? 1.15 + pulse * 0.14 : 0.65);
       halo.current.material.opacity = active ? 0.11 + pulse * 0.08 : 0.018;
     }

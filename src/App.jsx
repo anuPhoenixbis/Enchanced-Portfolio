@@ -14,14 +14,35 @@ import CursorGlow from './components/CursorGlow';
 const loadCinematic = () => import('./components/CinematicPortfolio');
 const CinematicPortfolio = lazy(loadCinematic);
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
 function App() {
   const [cinematic, setCinematic] = useState(false);
   const [cinematicMounted, setCinematicMounted] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia(REDUCED_MOTION).matches
+  );
   const transition = useRef(null);
+  const previousCinematic = useRef(false);
+
+  useEffect(() => {
+    const query = window.matchMedia(REDUCED_MOTION);
+    const onChange = () => setReducedMotion(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
 
   const enterCinematic = useCallback(() => {
     if (transitioning || cinematic) return;
+    if (reducedMotion) {
+      // No Snap for less motion: open the second world at once.
+      loadCinematic();
+      setCinematicMounted(true);
+      setCinematic(true);
+      window.scrollTo(0, 0);
+      return;
+    }
     loadCinematic();
     setCinematicMounted(true);
     setTransitioning(true);
@@ -30,10 +51,16 @@ function App() {
       setTransitioning(false);
       window.scrollTo(0, 0);
     });
-  }, [cinematic, transitioning]);
+  }, [cinematic, reducedMotion, transitioning]);
 
   const exitCinematic = useCallback(() => {
     if (transitioning || !cinematic) return;
+    if (reducedMotion) {
+      setCinematic(false);
+      setCinematicMounted(false);
+      window.scrollTo(0, 0);
+      return;
+    }
     setTransitioning(true);
     transition.current?.playOut(() => {
       setCinematic(false);
@@ -41,7 +68,21 @@ function App() {
       setTransitioning(false);
       window.scrollTo(0, 0);
     });
-  }, [cinematic, transitioning]);
+  }, [cinematic, reducedMotion, transitioning]);
+
+  /*
+   * On the way back, focus returns to the button that opens cinematic mode.
+   * The hidden worlds use inert, so the browser drops focus by itself first.
+   */
+  useEffect(() => {
+    if (previousCinematic.current === cinematic) return;
+    previousCinematic.current = cinematic;
+    if (cinematic) return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector('.mode-button')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cinematic]);
 
   useEffect(() => {
     document.body.classList.toggle('cinematic-active', cinematic);
@@ -57,7 +98,7 @@ function App() {
         the original portfolio is already underneath the transition layer,
         so the particles can reconstruct it instead of revealing a blank DOM.
       */}
-      <div className={cinematic ? 'normal-world normal-world-hidden' : 'normal-world'} aria-hidden={cinematic}>
+      <div className={cinematic ? 'normal-world normal-world-hidden' : 'normal-world'} inert={cinematic}>
         <ScrollProgress />
         <CursorGlow />
         <Navbar onChangeMode={enterCinematic} />
@@ -65,9 +106,9 @@ function App() {
       </div>
 
       {cinematicMounted && (
-        <div className={cinematic ? 'cinematic-world' : 'cinematic-world cinematic-world-hidden'} aria-hidden={!cinematic}>
+        <div className={cinematic ? 'cinematic-world' : 'cinematic-world cinematic-world-hidden'} inert={!cinematic}>
           <Suspense fallback={<div className="cinematic-loading">Loading cinematic mode</div>}>
-            <CinematicPortfolio onExit={exitCinematic} />
+            <CinematicPortfolio onExit={exitCinematic} still={reducedMotion} active={cinematic} />
           </Suspense>
         </div>
       )}
